@@ -7,7 +7,9 @@ class CartPage {
     this.emptyCartMessage = page.getByRole('status').filter({
       hasText: 'Seu carrinho está vazio.',
     });
-    this.cartItemCount = page.locator('.mini-cart-items');
+    this.cartItemCount = page
+      .getByRole('button', { name: /Cart\s*:/i })
+      .locator('.mini-cart-items');
     this.summaryTable = page.getByRole('table').filter({
       has: page.getByRole('rowheader', { name: 'Total', exact: true }),
     });
