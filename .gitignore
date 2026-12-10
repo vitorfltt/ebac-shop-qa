@@ -1,0 +1,41 @@
+
+# Dependências
+node_modules/
+
+# Saídas e estado do Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/.auth/
+/.playwright-mcp/
+*.trace
+*.trace.zip
+
+# Backups de evidências
+/prior-playwright-evidence*/
+/playwright-evidence-backup*/
+/evidence-backups/
+
+# Arquivos temporários e registros
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.log
+
+# Arquivos de ambiente e segredos
+.env
+.env.*
+*.env
+!.env.example
+.secrets/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+storageState.json
+*.storage-state.json
