@@ -4,6 +4,9 @@ class ProductPage {
     this.title = page.getByRole('heading', { level: 1 });
     this.price = page.locator('.summary .price');
     this.variationForm = page.locator('form.variations_form.wvs-loaded');
+    this.variationId = this.variationForm.locator(
+      'input[name="variation_id"]',
+    );
     this.sizeGroup = this.variationForm.getByRole('radiogroup', {
       name: 'Size',
     });

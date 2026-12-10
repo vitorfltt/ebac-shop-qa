@@ -33,6 +33,10 @@ test.describe('Cenários do carrinho', () => {
           name: new RegExp(`^${product.color}(?:\\s+${product.color})?$`),
         }),
       ).toBeChecked();
+      await expect(productPage.variationId).toHaveValue(/^[1-9]\d*$/);
+      await expect(productPage.stockAvailability).toContainText(
+        /\d+\s+em estoque/,
+      );
       await productPage.setQuantity(product.initialQuantity);
       await expect(productPage.quantity).toHaveValue(
         String(product.initialQuantity),

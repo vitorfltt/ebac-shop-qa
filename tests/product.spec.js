@@ -46,12 +46,13 @@ test.describe('Cenários da página de produto', () => {
   });
 
   async function expectCartEmptyFromProductPage(page) {
-    await cartPage.goToCartFromProductPage();
+    await cartPage.navigate();
     await expect(cartPage.emptyCartMessage).toHaveText(
       'Seu carrinho está vazio.',
     );
     await expect(cartPage.cartItemCount).toHaveText('0');
     await page.goBack();
+    await expect(productPage.title).toBeVisible();
     await expect(productPage.title).toHaveText(testData.product.name);
   }
 

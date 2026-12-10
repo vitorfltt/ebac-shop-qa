@@ -8,9 +8,6 @@ class CartPage {
       hasText: 'Seu carrinho está vazio.',
     });
     this.cartItemCount = page.locator('.mini-cart-items');
-    this.cartLink = page
-      .locator('a[href$="/carrinho/"]')
-      .filter({ visible: true });
     this.summaryTable = page.getByRole('table').filter({
       has: page.getByRole('rowheader', { name: 'Total', exact: true }),
     });
@@ -24,6 +21,10 @@ class CartPage {
     this.checkoutLink = page.getByRole('link', {
       name: /^Concluir compra/,
     });
+  }
+
+  async navigate() {
+    await this.page.goto('/carrinho/', { waitUntil: 'domcontentloaded' });
   }
 
   getProductRow(productName, size, color) {
@@ -56,10 +57,6 @@ class CartPage {
       name: 'Remove this item',
       exact: true,
     });
-  }
-
-  async goToCartFromProductPage() {
-    await this.cartLink.click();
   }
 
   async incrementQuantity(productName, size, color) {
