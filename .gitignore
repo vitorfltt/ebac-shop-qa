@@ -39,3 +39,10 @@ secrets/
 *.pfx
 storageState.json
 *.storage-state.json
+
+# Evidências selecionadas para versionamento
+!/evidencias/automatizadas/
+!/evidencias/automatizadas/**
+
+# Trace contém cookies em requisições HTTP; manter local e não versionar
+/evidencias/automatizadas/BUG-001-trace.zip

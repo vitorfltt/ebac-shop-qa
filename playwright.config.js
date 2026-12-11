@@ -24,7 +24,7 @@ export default defineConfig({
   use: {
     baseURL: 'https://lojaebac.ebaconline.art.br',
     screenshot: 'only-on-failure',
-    trace: 'retain-on-failure',
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
   },
   projects: [
     {

@@ -31,8 +31,25 @@ jobs:
       - name: Executar testes do Playwright
         run: npx playwright test --project=chromium --workers=1 --retries=0
 
-      - name: Publicar relatório HTML do Playwright
+      - name: Verificar relatório HTML antes da publicação
+        id: html_report_safety
         if: always()
+        shell: bash
+        run: |
+          if [ ! -d playwright-report ]; then
+            echo "safe=false" >> "$GITHUB_OUTPUT"
+          elif ! trace_file=$(find playwright-report -type f \( -iname '*.zip' -o -iname '*.trace' \) -print -quit); then
+            echo "::warning::Relatório HTML não publicado porque não foi possível verificar arquivos de trace."
+            echo "safe=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$trace_file" ]; then
+            echo "::warning::Relatório HTML não publicado porque contém arquivos de trace."
+            echo "safe=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "safe=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar relatório HTML do Playwright
+        if: always() && steps.html_report_safety.outputs.safe == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: relatorio-playwright
@@ -40,11 +57,13 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Publicar capturas de tela e traces
+      - name: Publicar evidências PNG e contextos de erro
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: evidencias-playwright
-          path: test-results/
+          path: |
+            test-results/**/*.png
+            test-results/**/error-context.md
           retention-days: 7
           if-no-files-found: warn
