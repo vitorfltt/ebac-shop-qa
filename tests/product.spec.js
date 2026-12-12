@@ -183,12 +183,40 @@ test.describe('Cenários da página de produto', () => {
       ).toBe(true);
     });
 
+    await test.step('Preparar a captura do evento nativo de validação', async () => {
+      await productPage.quantity.evaluate((input) => {
+        input.dataset.qaInvalidEventObserved = 'false';
+        input.addEventListener(
+          'invalid',
+          () => {
+            input.dataset.qaInvalidEventObserved = 'true';
+          },
+          { once: true },
+        );
+      });
+    });
+
     await test.step('Confirmar o bloqueio da inclusão na página do produto', async () => {
       await productPage.addToCart();
       await expect(productPage.getAddToCartSuccess()).toBeHidden();
       await expect.poll(() =>
         productPage.quantity.evaluate((input) => input.validity.rangeOverflow),
       ).toBe(true);
+      await expect(productPage.quantity).toHaveAttribute(
+        'data-qa-invalid-event-observed',
+        'true',
+      );
+
+      const validationMessage = await productPage.quantity.evaluate(
+        (input) => input.validationMessage,
+      );
+      const validationMessagePattern = new RegExp(
+        `^(?:O valor deve ser menor ou igual a|Value must be less than or equal to)\\s+${availableStock}\\.$`,
+        'i',
+      );
+
+      expect(validationMessage).not.toBe('');
+      expect(validationMessage).toMatch(validationMessagePattern);
     });
 
     await test.step('Validar que o produto não foi incluído no carrinho', async () => {

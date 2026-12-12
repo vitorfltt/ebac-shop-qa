@@ -218,12 +218,15 @@ test.describe('Cenários do carrinho', () => {
     });
 
     await test.step('Atualizar a quantidade para duas unidades', async () => {
-      await cartPage.setQuantity(
+      await cartPage.incrementQuantity(
         product.name,
         product.size,
         product.color,
-        product.finalQuantity,
       );
+      await expect(
+        cartPage.getQuantity(product.name, product.size, product.color),
+      ).toHaveValue(String(product.finalQuantity));
+      await expect(cartPage.updateCartButton).toBeEnabled();
       await cartPage.updateCart();
       await expect(cartPage.getCartUpdatedMessage()).toContainText(
         'Carrinho atualizado.',
