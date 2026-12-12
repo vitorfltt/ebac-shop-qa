@@ -7,6 +7,13 @@ const testData = {
     initialQuantity: 1,
     finalQuantity: 2,
   },
+  secondProduct: {
+    name: 'Augusta Pullover Jacket',
+    size: 'M',
+    color: 'Red',
+    unitPrice: 57.0,
+    quantity: 1,
+  },
   unavailableVariation: {
     size: 'XL',
     color: 'Red',

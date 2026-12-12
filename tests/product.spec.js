@@ -143,4 +143,63 @@ test.describe('Cenários da página de produto', () => {
       );
     });
   });
+
+  test('CT10 - Impedir a inclusão de quantidade superior ao estoque', async ({
+    page,
+  }) => {
+    const { product } = testData;
+    let availableStock;
+
+    await test.step('Confirmar que o carrinho está vazio antes da tentativa', async () => {
+      await expectCartEmptyFromProductPage(page);
+    });
+
+    await test.step('Selecionar uma variação disponível e identificar o estoque', async () => {
+      await productPage.selectSize(product.size);
+      await expect(selectedRadio(productPage.sizeGroup, product.size)).toBeChecked();
+      await productPage.selectColor(product.color);
+      await expect(
+        selectedRadio(productPage.colorGroup, product.color),
+      ).toBeChecked();
+      await expect(productPage.variationId).toHaveValue(/^[1-9]\d*$/);
+      await expect(productPage.stockAvailability).toContainText(
+        /\d+\s+em estoque/i,
+      );
+      availableStock = await productPage.getAvailableStock();
+      expect(availableStock).toBeGreaterThan(0);
+      await expect(productPage.quantity).toHaveAttribute(
+        'max',
+        String(availableStock),
+      );
+    });
+
+    await test.step('Tentar informar uma quantidade acima do estoque', async () => {
+      const excessQuantity = availableStock + 1;
+
+      await productPage.setQuantity(excessQuantity);
+      await expect(productPage.quantity).toHaveValue(String(excessQuantity));
+      await expect.poll(() =>
+        productPage.quantity.evaluate((input) => input.validity.rangeOverflow),
+      ).toBe(true);
+    });
+
+    await test.step('Confirmar o bloqueio da inclusão na página do produto', async () => {
+      await productPage.addToCart();
+      await expect(productPage.getAddToCartSuccess()).toBeHidden();
+      await expect.poll(() =>
+        productPage.quantity.evaluate((input) => input.validity.rangeOverflow),
+      ).toBe(true);
+    });
+
+    await test.step('Validar que o produto não foi incluído no carrinho', async () => {
+      await cartPage.navigate();
+      await expect(cartPage.emptyCartMessage).toHaveText(
+        'Seu carrinho está vazio.',
+      );
+      await expect(
+        cartPage.getProductRow(product.name, product.size, product.color),
+      ).toHaveCount(0);
+      await expect(cartPage.cartItemCount).toHaveText('0');
+    });
+  });
 });

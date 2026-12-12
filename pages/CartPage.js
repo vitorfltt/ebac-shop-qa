@@ -7,9 +7,11 @@ class CartPage {
     this.emptyCartMessage = page.getByRole('status').filter({
       hasText: 'Seu carrinho está vazio.',
     });
-    this.cartItemCount = page
-      .getByRole('button', { name: /Cart\s*:/i })
-      .locator('.mini-cart-items');
+    this.cartHeader = page.getByRole('button', { name: /Cart\s*:/i });
+    this.cartItemCount = this.cartHeader.locator('.mini-cart-items');
+    this.cartHeaderAmount = this.cartHeader.locator(
+      '.woocommerce-Price-amount',
+    );
     this.summaryTable = page.getByRole('table').filter({
       has: page.getByRole('rowheader', { name: 'Total', exact: true }),
     });

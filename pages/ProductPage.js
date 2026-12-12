@@ -60,6 +60,19 @@ class ProductPage {
     return this.stockAvailability.innerText();
   }
 
+  async getAvailableStock() {
+    const stockText = await this.getStockAvailability();
+    const match = stockText.match(/(\d+)\s+em estoque/i);
+
+    if (!match) {
+      throw new Error(
+        `Não foi possível identificar o estoque em: "${stockText}"`,
+      );
+    }
+
+    return Number(match[1]);
+  }
+
   async addToCart() {
     await this.addToCartButton.click();
   }
