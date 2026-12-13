@@ -36,3 +36,15 @@ Funcionalidade: Seleção e inclusão de produtos
     E a quantidade inicial é 1
     Quando tento diminuir a quantidade
     Então a quantidade permanece em 1
+
+  Cenário: CT10 - Impedir a inclusão de quantidade superior ao estoque
+    Dado que acesso o produto "Ingrid Running Jacket" pela vitrine
+    E o carrinho está vazio
+    Quando seleciono uma variação disponível
+    E informo uma unidade a mais que o estoque disponível
+    E tento adicionar o produto ao carrinho
+    Então a loja impede a inclusão da quantidade acima do estoque
+    E não vejo a confirmação de inclusão do produto
+    E o carrinho continua vazio
+    E o produto não aparece no carrinho
+    E o contador de itens continua em 0

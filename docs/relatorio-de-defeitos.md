@@ -1,74 +1,87 @@
 # Relatório de defeitos — EBAC Shop
 
-Este relatório registra o resultado informado da terceira execução no GitHub
-Actions e distingue a falha reproduzida de observações exploratórias ainda
-pendentes de confirmação. As observações não têm causa raiz atribuída.
+Este relatório registra os resultados informados da execução final no GitHub
+Actions e preserva as observações exploratórias e suas limitações. As três
+manifestações de BUG-001 compartilham um sintoma funcional, sem causa raiz comum
+confirmada.
 
-## BUG-001 — Contador do carrinho não atualiza após remover o único produto
+## BUG-001 — Cabeçalho do carrinho não reflete as alterações realizadas nos produtos
 
-- **Descrição:** após a remoção do único produto, a página passou a exibir o
-  estado vazio, mas o contador de itens do cabeçalho continuou indicando uma
-  unidade.
+- **Descrição:** em CT05, CT07 e CT09, o contador do cabeçalho não correspondeu
+  às alterações realizadas no carrinho. A consolidação reúne o sintoma
+  observado, sem afirmar que as ocorrências possuem a mesma causa raiz.
 - **Ambiente:** GitHub Actions; runner `ubuntu-latest`, Node.js 24 e projeto
   Playwright Chromium. O workflow executa com um worker, em modo headless e sem
   retries.
-- **Pré-condições:** carrinho inicialmente vazio; produto Ingrid Running Jacket
-  disponível; CT05 seleciona tamanho M e cor White e adiciona uma unidade.
-- **Passos para reprodução:**
-  1. Acessar a página inicial e abrir Ingrid Running Jacket pela vitrine.
-  2. Selecionar tamanho M e cor White.
-  3. Adicionar uma unidade e acessar o carrinho.
-  4. Confirmar a presença do produto e quantidade 1.
-  5. Remover o único produto.
-  6. Verificar o estado vazio e o contador do cabeçalho sem recarregar a página.
-- **Resultado esperado:** o produto deixa de aparecer, a mensagem
-  **“Seu carrinho está vazio.”** é apresentada, o contador passa a 0 e o valor
-  do cabeçalho passa a R$ 0,00, sem recarregar a página.
-- **Resultado obtido:** o produto Ingrid Running Jacket deixou de aparecer e a
-  mensagem **“Seu carrinho está vazio.”** foi apresentada. O contador do
-  cabeçalho permaneceu em 1. Na asserção automatizada da linha 78 de
-  `tests/cart.spec.js`, o Playwright esperou cinco segundos e fez 14
-  verificações; esperava 0, mas recebeu 1. Separadamente, a captura de tela
-  mostra o valor do cabeçalho ainda em R$ 84,00, quando o esperado seria
-  R$ 0,00. Esse valor foi identificado visualmente, não validado por uma
-  asserção automatizada.
+- **Manifestações observadas:**
+  - **CT05 — Remoção total:** o produto foi removido e a mensagem
+    **“Seu carrinho está vazio.”** foi apresentada. Contador esperado: 0;
+    obtido: 1. Falha em `tests/cart.spec.js`, linha 117.
+  - **CT07 — Alteração de quantidade:** a quantidade foi atualizada de 1 para
+    2; o botão Update Cart estava habilitado e a atualização foi concluída.
+    Subtotal e total passaram a R$ 168,00. Contador esperado: 2; obtido: 1.
+    Falha em `tests/cart.spec.js`, linha 245.
+  - **CT09 — Remoção parcial:** havia dois produtos; Augusta Pullover Jacket
+    foi removido e Ingrid Running Jacket permaneceu. O total foi atualizado
+    para R$ 84,00. Contador esperado: 1; obtido: 2. Falha em
+    `tests/cart.spec.js`, linha 405.
+- **Evidência das asserções:** nos três cenários, o locator foi resolvido
+  corretamente em 14 verificações durante 5.000 ms. Em CT07 e CT09, as
+  asserções posteriores do valor monetário do cabeçalho não foram executadas,
+  pois a asserção do contador falhou primeiro.
+- **Resultado esperado:** o contador do cabeçalho deve refletir a quantidade
+  de produtos no carrinho após cada alteração, sem recarregar a página.
+- **Resultado obtido:** os valores dos contadores divergiram do esperado nos
+  três casos descritos. Não há evidência suficiente para determinar se as
+  manifestações compartilham causa raiz.
 - **Severidade sugerida:** Média.
 - **Prioridade sugerida:** Média.
-- **Impacto para o cliente:** o contador pode levar o cliente a acreditar que
-  ainda há um item no carrinho, mesmo quando a página informa que ele está vazio.
-- **Cenário automatizado relacionado:** CT05 — Remover o único produto do
-  carrinho.
+- **Impacto para o cliente:** o cabeçalho pode exibir uma quantidade de itens
+  que não corresponde ao conteúdo ou à quantidade atual do carrinho.
+- **Cenários automatizados relacionados:** CT05, CT07 e CT09.
 - **Evidências disponíveis:**
-  - [resultado-execucao.png](../evidencias/automatizadas/resultado-execucao.png) —
-    resultado dos cinco cenários da terceira execução.
-  - [BUG-001.png](../evidencias/automatizadas/BUG-001.png) — captura visual do
-    produto removido, mensagem de carrinho vazio e cabeçalho desatualizado.
-  - [BUG-001-error-context.md](../evidencias/automatizadas/BUG-001-error-context.md) —
-    detalhes da falha automatizada do CT05.
-  - O trace completo foi preservado localmente e não será versionado por
-    segurança; ele contém registros de cookies em requisições HTTP.
-- **Status:** Reproduzido.
+  - Resultado da execução final: [resultado-execucao.png](../evidencias/automatizadas/execucao-final/resultado-execucao.png).
+  - CT05: [captura](../evidencias/automatizadas/execucao-final/CT05-BUG-001.png)
+    e [contexto de erro](../evidencias/automatizadas/execucao-final/CT05-error-context.md).
+  - CT07: [captura](../evidencias/automatizadas/execucao-final/CT07-BUG-001.png)
+    e [contexto de erro](../evidencias/automatizadas/execucao-final/CT07-error-context.md).
+  - CT09: [captura](../evidencias/automatizadas/execucao-final/CT09-BUG-001.png)
+    e [contexto de erro](../evidencias/automatizadas/execucao-final/CT09-error-context.md).
+  - O relatório HTML foi disponibilizado pelo GitHub Actions, mas não foi
+    versionado.
+  - Nenhum trace foi publicado na execução final.
+  - As evidências da execução anterior permanecem listadas separadamente no
+    histórico abaixo.
+- **Status:** Reproduzido nos cenários CT05, CT07 e CT09, conforme resultados
+  informados.
 - **Causa raiz:** ainda não identificada.
 
-## Observações exploratórias pendentes de confirmação
+### Evidências históricas da terceira execução
 
-As ocorrências abaixo foram relatadas como observações durante a exploração.
-Não são classificadas como defeitos reproduzidos nesta execução.
+Os arquivos abaixo registram a execução anterior de cinco cenários e não são
+evidências da execução final:
+
+- [resultado-execucao.png](../evidencias/automatizadas/resultado-execucao.png) —
+  resultado dos cinco cenários.
+- [BUG-001.png](../evidencias/automatizadas/BUG-001.png) — captura do estado
+  após remoção total no CT05.
+- [BUG-001-error-context.md](../evidencias/automatizadas/BUG-001-error-context.md) —
+  contexto da falha do CT05.
+
+O trace dessa execução foi mantido localmente e não versionado porque contém
+registros de cookies em requisições HTTP. Ele não deve ser confundido com a
+execução final, que não publicou trace.
+
+## Observações exploratórias
 
 ### OBS-001 — Cabeçalho desatualizado após alteração da quantidade
 
-- **Descrição:** durante a exploração de Ingrid Running Jacket, tamanho M e cor
-  White, a quantidade inicial era 1 e o valor era R$ 84,00. A quantidade foi
-  alterada para 2 e, após clicar em Update Cart, o carrinho apresentou
-  quantidade 2 e total de R$ 168,00, enquanto o cabeçalho continuou indicando
-  uma unidade e R$ 84,00 imediatamente após a atualização. Depois de recarregar
-  a página, o cabeçalho passou a indicar duas unidades e R$ 168,00.
-- **Status:** Pendente de confirmação.
-- **Evidências disponíveis:** valores e comportamento observados durante a
-  exploração, conforme descritos acima. Nenhum caminho de arquivo ou link de
-  evidência foi fornecido.
-- **Confirmação adicional:** pendente.
-- **Causa raiz:** não atribuída.
+- **Descrição:** a inconsistência observada durante exploração após a alteração
+  de quantidade foi reproduzida pelo CT07 e incorporada ao BUG-001.
+- **Status:** Reproduzida no CT07; registrada como manifestação do BUG-001.
+- **Limitação:** a execução final falhou na asserção do contador; a asserção
+  posterior do valor monetário do cabeçalho não foi executada. A causa raiz não
+  foi identificada.
 
 ### OBS-002 — Interceptação do clique na imagem do produto na vitrine
 
@@ -97,9 +110,15 @@ Não são classificadas como defeitos reproduzidos nesta execução.
 
 ## Limites deste relatório
 
-- A taxa de aprovação de 80% e os resultados CT01–CT05 correspondem ao relato
-  da terceira execução; este documento não executou nem repetiu os testes.
-- Somente o BUG-001 está marcado como reproduzido, conforme o resultado
-  informado do CT05.
-- CT05, suas asserções, os demais arquivos de automação e o pipeline não foram
-  alterados.
+- A execução final informada teve dez testes: sete aprovados, três reprovados,
+  nenhum ignorado e nenhum flaky; aprovação de 70% e duração aproximada de
+  1min20s. Esse percentual não é cobertura funcional.
+- O timeout anterior de CT07 ao clicar em Update Cart, que permanecia
+  desabilitado, não foi reproduzido durante a investigação com Playwright MCP.
+  O incremento habilitou o botão e permitiu a atualização. CT07 foi ajustado
+  para essa interação e alcançou a asserção do contador na execução final. A
+  causa do timeout anterior não foi identificada.
+- As evidências da execução final estão vinculadas neste relatório e no índice
+  em [evidencias/automatizadas/README.md](../evidencias/automatizadas/README.md).
+  O relatório HTML completo não foi versionado; não foi publicado trace.
+- Este relatório não executou nem repetiu os testes.

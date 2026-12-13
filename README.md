@@ -68,7 +68,15 @@ como ferramenta de execução.
 │       ├── README.md
 │       ├── BUG-001-error-context.md
 │       ├── BUG-001.png
-│       └── resultado-execucao.png
+│       ├── resultado-execucao.png
+│       └── execucao-final/
+│           ├── CT05-BUG-001.png
+│           ├── CT05-error-context.md
+│           ├── CT07-BUG-001.png
+│           ├── CT07-error-context.md
+│           ├── CT09-BUG-001.png
+│           ├── CT09-error-context.md
+│           └── resultado-execucao.png
 ├── fixtures/
 │   └── testData.js
 ├── pages/
@@ -89,7 +97,7 @@ como ferramenta de execução.
 
 - `pages/`: Page Objects da página inicial, produto, carrinho e checkout.
 - `fixtures/`: massa de dados fictícia compartilhada pelos testes.
-- `tests/`: cenários Playwright CT01 a CT05.
+- `tests/`: dez cenários Playwright, CT01 a CT10.
 - `docs/`: cenários críticos, riscos, cobertura, defeitos e documentação Gherkin.
 - `evidencias/`: capturas e contexto de erro selecionados para consulta. O trace
   com dados sensíveis não está incluído na árvore pública.
@@ -176,58 +184,89 @@ HTTP e não é versionado nem publicado.
 As prioridades são as documentadas em
 [`docs/cenarios-criticos.md`](docs/cenarios-criticos.md).
 
-| ID | Cenário | Objetivo | Prioridade | Resultado da terceira execução |
+| ID | Cenário | Objetivo | Prioridade | Resultado da execução final |
 |---|---|---|---|---|
-| CT01 | Jornada de compra até o checkout sem enviar o pedido | Validar a jornada e os valores até a preparação do checkout, sem enviar o pedido | Crítica | Aprovado |
-| CT02 | Impedir inclusão sem selecionar variações | Verificar o bloqueio de inclusão sem tamanho e cor | Alta | Aprovado |
-| CT03 | Impedir inclusão de variação fora de estoque | Verificar o bloqueio da combinação XL/Red configurada como indisponível | Alta | Aprovado |
-| CT04 | Validar quantidade mínima do produto | Confirmar que a quantidade não diminui abaixo de uma unidade | Média | Aprovado |
-| CT05 | Remover o único produto do carrinho | Validar remoção e atualização do estado vazio e do contador | Alta | Reprovado — BUG-001 |
+| CT01 | Jornada de compra até o checkout sem enviar o pedido | Validar a jornada e os valores até a preparação do checkout | Crítica | Aprovado — 7,38 s |
+| CT02 | Impedir inclusão sem selecionar variações | Verificar o bloqueio sem tamanho e cor | Alta | Aprovado — 4,07 s |
+| CT03 | Impedir inclusão de variação fora de estoque | Verificar o bloqueio da combinação XL/Red indisponível | Alta | Aprovado — 4,92 s |
+| CT04 | Validar quantidade mínima do produto | Confirmar que a quantidade não diminui abaixo de uma unidade | Média | Aprovado — 2,89 s |
+| CT05 | Remover o único produto do carrinho | Validar remoção e atualização do estado vazio e do contador | Alta | Reprovado — BUG-001 — 14,76 s |
+| CT06 | Persistência do carrinho após recarregar a página | Confirmar que itens, quantidades e valores permanecem | Alta | Aprovado — 5,14 s |
+| CT07 | Atualização do cabeçalho após alterar a quantidade | Validar contador e valor do cabeçalho sem recarregar | Alta | Reprovado — BUG-001 — 10,15 s |
+| CT08 | Inclusão de múltiplos produtos e cálculo do total | Conferir linhas e total geral para dois produtos | Alta | Aprovado — 8,88 s |
+| CT09 | Remoção parcial do carrinho | Remover um produto e validar o produto restante | Alta | Reprovado — BUG-001 — 13,99 s |
+| CT10 | Quantidade superior ao estoque | Impedir inclusão acima do estoque disponível | Alta | Aprovado — 4,93 s |
 
 ## 8. Resultados da automação
 
-| Execução | Aprovados | Reprovados |
-|---|---:|---:|
-| Primeira | 2 | 3 |
-| Segunda | 2 | 3 |
-| Terceira | 4 | 1 |
+| Execução | Total | Aprovados | Reprovados | Ignorados | Flaky | Aprovação |
+|---|---:|---:|---:|---:|---:|---:|
+| Primeira (5 cenários) | 5 | 2 | 3 | — | — | 40% |
+| Segunda (5 cenários) | 5 | 2 | 3 | — | — | 40% |
+| Terceira (5 cenários) | 5 | 4 | 1 | — | — | 80% |
+| Final (10 cenários) | 10 | 7 | 3 | 0 | 0 | 70% |
 
-![Resultado da terceira execução](evidencias/automatizadas/resultado-execucao.png)
+![Resultado dos dez cenários na execução final](evidencias/automatizadas/execucao-final/resultado-execucao.png)
 
-As primeiras execuções revelaram problemas de interação e automação: navegação
-ao carrinho dependente de um link que não estava disponível para interação,
-ambiguidade no seletor do contador e uma sincronização de variação que não teve
-causa raiz confirmada. A navegação inicial passou a aguardar
-`domcontentloaded`, e o carrinho passou a ser acessado diretamente com a mesma
-condição de navegação. Também foram adicionadas verificações de sinais de
-variação e o contador foi restringido ao controle do carrinho desktop.
+Na execução final foram realizados 10 testes: sete aprovados, três reprovados,
+nenhum ignorado e nenhum classificado como flaky. A aprovação foi de **70%** e
+a duração aproximada, **1 minuto e 20 segundos**. O histórico das três
+execuções anteriores é mantido na tabela; seus percentuais são calculados sobre
+os cinco cenários então existentes.
+
+As primeiras execuções apresentaram problemas de interação e automação,
+incluindo navegação ao carrinho, ambiguidade de locator e sincronização de
+variações. Esses problemas não devem ser confundidos com as inconsistências
+funcionais reproduzidas na execução final.
 
 Na terceira execução, CT01–CT04 foram aprovados e CT05 reproduziu a
-inconsistência do contador após a remoção. As falhas anteriores de navegação,
-seletores e sincronização são distintas desse defeito funcional.
+inconsistência do contador ao remover o único produto. Na execução final,
+CT05, CT07 e CT09 falharam em verificações do contador do cabeçalho. CT07
+superou a falha anterior de interação com o botão Update Cart e chegou à
+asserção funcional. Os testes com falhas foram mantidos ativos para preservar
+as expectativas corretas, evidenciar defeitos e permitir detectar regressões.
 
-A taxa de aprovação de **80%** na terceira execução é a proporção de cenários
-aprovados (4 de 5); não representa o percentual de requisitos cobertos.
+As capturas e os contextos de erro finais estão organizados por cenário em
+[evidencias/automatizadas/execucao-final/](evidencias/automatizadas/execucao-final/)
+e relacionados no [índice de evidências](evidencias/automatizadas/README.md).
+
+O percentual de aprovação descreve o resultado dos testes executados; não é
+percentual de cobertura funcional ou de requisitos.
 
 ## 9. Defeito identificado
 
-O **BUG-001** foi reproduzido no CT05: após remover o único produto, ele deixou
-de aparecer e a mensagem “Seu carrinho está vazio.” foi apresentada, mas o
-contador do cabeçalho permaneceu em 1 durante cinco segundos e 14 verificações.
-O Playwright esperava 0.
+O **BUG-001 — Cabeçalho do carrinho não reflete as alterações realizadas nos
+produtos** reúne três manifestações do sintoma funcional comum, sem afirmar que
+tenham a mesma causa raiz:
 
-A captura também mostra o valor do cabeçalho em **R$ 84,00**. Esse valor foi
-identificado visualmente, não por uma asserção automatizada. A causa raiz ainda
-não foi identificada.
+- **CT05:** o produto foi removido e a mensagem “Seu carrinho está vazio.” foi
+  apresentada, mas o contador permaneceu em 1, em vez de 0.
+- **CT07:** a quantidade foi alterada de 1 para 2; Update Cart foi habilitado e
+  a atualização ocorreu, com subtotal e total de R$ 168,00. O contador ficou
+  em 1, em vez de 2.
+- **CT09:** Augusta Pullover Jacket foi removido e Ingrid Running Jacket
+  permaneceu, com total de R$ 84,00. O contador ficou em 2, em vez de 1.
 
-O CT05 permanece com a asserção do comportamento esperado, sem mecanismos que
-ocultem a falha. Na terceira execução, o cenário foi reprovado devido à
-inconsistência funcional identificada, preservando a visibilidade do defeito.
+Nos três cenários, o locator foi resolvido corretamente em 14 verificações
+durante 5.000 ms. Em CT07 e CT09, as asserções posteriores do valor monetário
+do cabeçalho não foram executadas porque a verificação anterior do contador
+falhou. A causa raiz permanece não identificada.
+
+Na execução anterior, CT07 expirou ao tentar clicar em Update Cart enquanto o
+botão permanecia desabilitado. A investigação com Playwright MCP não reproduziu
+esse timeout: o incremento habilitou o botão e permitiu atualizar o carrinho.
+O cenário passou a usar o incremento e a verificar explicitamente que o botão
+está habilitado antes do clique. Na execução final, CT07 superou o problema de
+interação e alcançou a asserção funcional do contador. A causa do timeout
+anterior não foi determinada.
 
 - [Relatório de defeitos](docs/relatorio-de-defeitos.md)
-- [Resultado da terceira execução](evidencias/automatizadas/resultado-execucao.png)
-- [Captura do BUG-001](evidencias/automatizadas/BUG-001.png)
-- [Contexto de erro do BUG-001](evidencias/automatizadas/BUG-001-error-context.md)
+- Evidências finais do [CT05](evidencias/automatizadas/execucao-final/CT05-BUG-001.png)
+  · [contexto de erro](evidencias/automatizadas/execucao-final/CT05-error-context.md)
+- Evidências finais do [CT07](evidencias/automatizadas/execucao-final/CT07-BUG-001.png)
+  · [contexto de erro](evidencias/automatizadas/execucao-final/CT07-error-context.md)
+- Evidências finais do [CT09](evidencias/automatizadas/execucao-final/CT09-BUG-001.png)
+  · [contexto de erro](evidencias/automatizadas/execucao-final/CT09-error-context.md)
 
 ## 10. Integração contínua
 
@@ -244,8 +283,9 @@ quando os testes falham. Todos os artefatos têm retenção de **7 dias**. Essas
 evidências também podem conter informações sensíveis e devem ser avaliadas
 antes da publicação.
 
-A terceira execução teve um cenário reprovado; o workflow não é apresentado
-como aprovado.
+Na execução final, foram publicados o relatório HTML, três screenshots e três
+contextos de erro, sem traces. Os screenshots e contextos estão na pasta de
+evidências indicada acima. O relatório HTML completo não foi versionado.
 
 ## 11. Documentação de qualidade
 
@@ -262,15 +302,21 @@ como aprovado.
 ## 12. Evidências
 
 - [Instruções e contexto das evidências](evidencias/automatizadas/README.md)
-- [Resultado da execução](evidencias/automatizadas/resultado-execucao.png)
-- [Captura do BUG-001](evidencias/automatizadas/BUG-001.png)
-- [Contexto de erro do CT05](evidencias/automatizadas/BUG-001-error-context.md)
+- [Resultado da execução final — dez cenários](evidencias/automatizadas/execucao-final/resultado-execucao.png)
+- [CT05 — captura](evidencias/automatizadas/execucao-final/CT05-BUG-001.png)
+  · [contexto de erro](evidencias/automatizadas/execucao-final/CT05-error-context.md)
+- [CT07 — captura](evidencias/automatizadas/execucao-final/CT07-BUG-001.png)
+  · [contexto de erro](evidencias/automatizadas/execucao-final/CT07-error-context.md)
+- [CT09 — captura](evidencias/automatizadas/execucao-final/CT09-BUG-001.png)
+  · [contexto de erro](evidencias/automatizadas/execucao-final/CT09-error-context.md)
 
 Os traces são preservados nas execuções locais e desabilitados no CI por
 segurança. O trace completo do BUG-001 não está vinculado aqui: foi preservado
 localmente e excluído do versionamento por conter cookies em requisições HTTP.
-As demais evidências também podem conter informações sensíveis e devem ser
-avaliadas antes de serem publicadas.
+As capturas e contextos da terceira execução permanecem disponíveis como
+histórico em [evidencias/automatizadas/](evidencias/automatizadas/), distintos
+da execução final. O relatório HTML completo da execução final não foi
+versionado; nenhum trace dessa execução foi publicado.
 
 ## 13. Utilização de inteligência artificial e MCP
 

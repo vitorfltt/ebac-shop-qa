@@ -41,7 +41,11 @@ resultados de execução.
   e manter evidências de alterações de preço e quantidade; revisar a massa
   quando os dados comerciais mudarem.
 - **Cobertura existente:** CT01 valida R$ 84,00 para quantidade 1 e R$ 168,00
-  para quantidade 2 no carrinho e no resumo do checkout.
+  para quantidade 2 no carrinho e no resumo do checkout. CT06 confirma a
+  persistência dos valores após recarga, CT07 verifica atualização de totais
+  sem recarga, CT08 soma produtos distintos e CT09 valida valores após remoção
+  parcial. CT07 e CT09 falharam na asserção de contador antes da verificação
+  monetária do cabeçalho.
 
 ### R03 — Inclusão de produto indisponível
 
@@ -53,9 +57,11 @@ resultados de execução.
 - **Estratégia de mitigação:** validar o estado de estoque no momento da
   seleção e antes da inclusão; ampliar a cobertura para combinações relevantes
   sem assumir que o estoque seja estático.
-- **Cobertura existente:** CT03 verifica que XL/Red está fora de estoque e que
-  a tentativa não confirma a inclusão nem altera o carrinho. CT01 e CT05 também
-  verificam a presença de estoque para M/White.
+- **Cobertura existente:** CT03 verifica uma variação fora de estoque; CT10
+  lê dinamicamente o estoque, tenta adicionar estoque + 1 e verifica `max`,
+  `rangeOverflow`, evento `invalid`, mensagem nativa, ausência de confirmação e
+  carrinho vazio. CT01, CT05, CT06–CT09 também selecionam variações disponíveis
+  e verificam sua inclusão.
 
 ### R04 — Inclusão sem variações obrigatórias
 
@@ -74,30 +80,39 @@ resultados de execução.
 - **Descrição:** produtos, quantidades, totais ou contador podem não refletir
   corretamente as inclusões, alterações e remoções.
 - **Probabilidade estimada:** Média, qualitativa. O contador desatualizado após
-  remoção foi reproduzido uma vez na terceira execução; não há dados suficientes
-  para estimar a frequência de recorrência.
+  três operações distintas falhou na execução final; ainda não há amostra para
+  estimar frequência ou recorrência futura.
 - **Impacto:** Alto.
 - **Classificação:** Alta.
 - **Estratégia de mitigação:** comparar conteúdo, quantidade e contador antes e
   depois de cada operação, sem recarregar a página para ocultar divergências.
   Registrar separadamente defeitos funcionais e falhas dos seletores ou da
   sincronização da automação.
-- **Defeito funcional reproduzido:** na terceira execução do GitHub Actions,
-  CT05 removeu o produto e apresentou a mensagem de carrinho vazio, mas o
-  contador permaneceu em 1 durante os cinco segundos de validação (14
-  verificações), embora a asserção esperasse 0.
-- **Riscos potenciais relacionados:** outras divergências entre conteúdo,
-  quantidade, valores e contador continuam sendo riscos. Na exploração de
-  Ingrid Running Jacket, M/White, quantidade 1 e valor R$ 84,00, após alterar a
-  quantidade para 2 e clicar em Update Cart, o carrinho mostrou quantidade 2 e
-  total R$ 168,00, enquanto o cabeçalho permaneceu em 1 e R$ 84,00 até a
-  recarga. Após recarregar, o cabeçalho mostrou 2 e R$ 168,00. Essa observação
-  exploratória permanece pendente de confirmação adicional e não é resultado
-  de uma asserção automatizada.
-- **Cobertura existente:** CT01 valida produto, quantidade e totais; CT02/CT03
-  validam carrinho vazio e contador zero; CT05 valida o item antes da remoção e
-  verifica o estado vazio e o contador após a remoção, sem recarregar. A
-  asserção final de CT05 reproduziu a inconsistência descrita acima.
+- **Defeito funcional reproduzido:** a execução final reproduziu falhas de
+  contador em CT05, CT07 e CT09. Em CT05, o produto foi removido e a mensagem
+  de carrinho vazio apareceu, mas o contador esperado 0 permaneceu em 1. Em
+  CT07, após a quantidade passar de 1 para 2, Update Cart ficou habilitado e a
+  atualização ocorreu; subtotal e total passaram a R$ 168,00, mas o contador
+  esperado 2 permaneceu em 1. Em CT09, Augusta Pullover Jacket foi removido e
+  Ingrid Running Jacket permaneceu com total R$ 84,00, mas o contador esperado
+  1 permaneceu em 2. Em cada ocorrência, o locator foi resolvido corretamente
+  em 14 verificações durante 5.000 ms. Em CT07 e CT09, a asserção monetária do
+  cabeçalho não foi executada por causa da falha anterior do contador.
+- **Limite da consolidação:** os três sintomas são agrupados sob BUG-001 por
+  compartilharem a inconsistência do cabeçalho; não há evidência que confirme
+  uma causa raiz comum. A severidade e prioridade do defeito seguem como
+  médias sugeridas no relatório.
+- **Investigação do CT07:** em execução anterior, o clique em Update Cart expirou
+  porque o botão permaneceu desabilitado. A exploração com Playwright MCP não
+  reproduziu o timeout; o incremento habilitou o botão e permitiu a atualização.
+  O teste foi ajustado para usar o incremento e verificar o botão habilitado.
+  Na execução final alcançou a asserção funcional do contador. A causa do
+  timeout anterior não foi identificada.
+- **Cobertura existente:** CT01 e CT06–CT09 validam dados e valores do carrinho
+  em diferentes transições; CT02/CT03/CT10 validam carrinho vazio e contador
+  zerado em tentativas bloqueadas; CT05/CT07/CT09 preservam asserções de
+  contador após remoção ou atualização. CT05, CT07 e CT09 falharam na execução
+  final e permanecem ativos para tornar as inconsistências observáveis.
 - **Referência:** [relatorio-de-defeitos.md](./relatorio-de-defeitos.md),
   BUG-001.
 
@@ -114,6 +129,23 @@ resultados de execução.
 - **Cobertura existente:** CT01 preenche dados fictícios, verifica valores,
   método de pagamento, termos e resumo, e confirma que o botão de finalização
   está visível e habilitado. O teste não envia o pedido.
+
+### R10 — Quantidade informada acima do estoque
+
+- **Descrição:** a aplicação poderia aceitar uma quantidade superior ao estoque
+  disponível para a variação selecionada.
+- **Probabilidade estimada:** Baixa, qualitativamente, com base na validação
+  nativa observada; a probabilidade não foi calculada estatisticamente.
+- **Impacto:** Alto.
+- **Classificação:** Média.
+- **Estratégia de mitigação:** consultar o limite dinâmico apresentado para a
+  variação e validar o bloqueio de quantidade superior sem fixar um estoque no
+  teste.
+- **Cobertura existente:** CT10 verifica o limite `max`, `rangeOverflow`, o
+  evento nativo `invalid`, a mensagem nativa em português ou inglês, a ausência
+  de confirmação e a manutenção do carrinho vazio. A execução final foi
+  aprovada. A validação automatizada do evento e da mensagem não comprova a
+  apresentação visual do popup.
 
 ### R07 — Falha em integrações de pagamento ou criação de pedidos
 
@@ -167,15 +199,18 @@ resultados de execução.
 
 ## Evidências observadas e distinção de defeitos
 
-- **Terceira execução do GitHub Actions:** CT01, CT02, CT03 e CT04 foram
-  aprovados; CT05 foi reprovado. A taxa informada foi de 80%. A falha de CT05
-  reproduziu o BUG-001: o produto foi removido e a mensagem de carrinho vazio
-  apareceu, mas o contador permaneceu em 1 durante os cinco segundos de
-  validação (14 verificações). Consulte
-  [relatorio-de-defeitos.md](./relatorio-de-defeitos.md).
-- **Falha funcional reproduzida:** o resultado do CT05 é evidência de
-  inconsistência do contador após remover o único produto. A causa raiz ainda
-  não foi identificada.
+- **Histórico preservado:** primeira execução, 2 aprovados e 3 reprovados;
+  segunda, 2 aprovados e 3 reprovados; terceira, 4 aprovados e 1 reprovado
+  (80%). As falhas iniciais de locators e sincronização são distintas dos
+  defeitos funcionais.
+- **Execução final:** 10 testes, 7 aprovados, 3 reprovados, 0 ignorados e 0
+  flaky; aprovação de 70% e duração aproximada de 1min20s. CT05, CT07 e CT09
+  reproduziram inconsistências no contador do cabeçalho e estão consolidados
+  no BUG-001. A taxa de aprovação não representa cobertura de requisitos.
+  Consulte [relatorio-de-defeitos.md](./relatorio-de-defeitos.md).
+- **Falhas funcionais reproduzidas:** CT05, CT07 e CT09; consultar a descrição
+  individual no relatório de defeitos. A causa raiz e a existência de uma causa
+  comum ainda não foram identificadas.
 - **Falhas anteriores da automação:** houve falhas ao interagir com o link do
   carrinho e uma violação de modo estrito porque o seletor `.mini-cart-items`
   encontrou dois elementos (desktop e mobile). Essas ocorrências são problemas
@@ -189,15 +224,21 @@ resultados de execução.
   selecionada. Foi levantada uma hipótese de condição de corrida, mas ela não
   foi confirmada como causa raiz.
 - **Observação exploratória anterior:** o contador permaneceu em 1 após a
-  remoção do último produto e passou a 0 após recarregar a página. A terceira
-  execução confirmou a inconsistência sem recarga.
-- **Outra observação exploratória pendente:** após alterar M/White de 1 unidade
-  e R$ 84,00 para 2 unidades e R$ 168,00, o carrinho refletiu os novos valores,
-  mas o cabeçalho permaneceu com 1 unidade e R$ 84,00 até a recarga; depois,
-  exibiu 2 unidades e R$ 168,00. A confirmação adicional permanece pendente.
+  remoção do último produto e passou a 0 após recarregar. A execução final
+  voltou a reproduzir contador desatualizado em CT05 e também falhas em CT07 e
+  CT09.
+- **OBS-001:** o cabeçalho desatualizado após alteração de quantidade foi
+  reproduzido por CT07 e incorporado ao BUG-001. A quantidade e os totais do
+  carrinho atualizaram para 2 e R$ 168,00; o contador permaneceu em 1. A
+  asserção posterior do valor monetário do cabeçalho não foi executada.
 - **Instabilidade e ambiente:** lentidão e tempos limite excedidos foram
   relatados, mas parte das falhas anteriores foi associada à automação. A causa
   das demais não foi estabelecida e não se atribui instabilidade exclusivamente
   à aplicação externa.
 - Os riscos não reproduzidos continuam sendo **riscos potenciais**. Não foram
   executados novos testes para esta atualização documental.
+- A execução final disponibilizou relatório HTML, três screenshots e três
+  contextos de erro; nenhum trace foi publicado. Os screenshots e contextos
+  estão relacionados em [evidencias/automatizadas/README.md](../evidencias/automatizadas/README.md).
+  O relatório HTML completo não foi versionado. A validação automatizada de
+  `validationMessage` em CT10 não comprova visualmente o popup nativo.
